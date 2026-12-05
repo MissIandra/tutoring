@@ -30,5 +30,34 @@
       <p id="login-message"></p>
     </section>
   </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const supabase = createClient(
+      'https://missiandra.github.io/tutoring/',
+      'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
+    );
+
+    const form = document.getElementById('login-form');
+    const message = document.getElementById('login-message');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = 'Signing in...';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        message.textContent = 'Login failed: ' + error.message;
+        return;
+      }
+
+      window.location.href = 'dashboard.html';
+    });
+  </script>
 </body>
 </html>

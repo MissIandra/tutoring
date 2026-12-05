@@ -3,17 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Lessons - ESL Portal</title>
+  <title>Student Hub - ESL Portal</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Student Dashboard</h1>
+    <h1>Student Hub</h1>
     <button id="logout-btn" type="button">Log Out</button>
   </header>
 
-  <main id="lesson-container">
-    <p>Loading your class notes...</p>
+  <main id="hub-content" hidden>
+    <p id="welcome-user"></p>
+
+    <nav class="hub-menu" aria-label="Student sections">
+      <a class="hub-btn" href="summary.html">Classes summary</a>
+      <a class="hub-btn" href="homework.html">To work on</a>
+      <a class="hub-btn" href="tips.html">Tips</a>
+      <a class="hub-btn" href="progress.html">How am I?</a>
+    </nav>
   </main>
 
   <script type="module">
@@ -24,7 +31,8 @@
       'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
     );
 
-    const container = document.getElementById('lesson-container');
+    const hubContent = document.getElementById('hub-content');
+    const welcomeUser = document.getElementById('welcome-user');
     const logoutBtn = document.getElementById('logout-btn');
 
     logoutBtn.addEventListener('click', async () => {
@@ -37,27 +45,8 @@
     if (!session) {
       window.location.href = 'index.html';
     } else {
-      const { data: lessons, error } = await supabase
-        .from('lessons')
-        .select('class_summary, homework, feedback')
-        .order('id', { ascending: false });
-
-      if (error) {
-        container.innerHTML = '<p>Could not load lessons: ' + error.message + '</p>';
-      } else if (!lessons || lessons.length === 0) {
-        container.innerHTML = '<p>No class notes found yet.</p>';
-      } else {
-        container.innerHTML = lessons.map((item) => `
-          <article class="lesson-card">
-            <h2>Class Summary</h2>
-            <p>${item.class_summary || ''}</p>
-            <h3>Homework</h3>
-            <p>${item.homework || ''}</p>
-            <h3>Teacher Feedback</h3>
-            <p>${item.feedback || ''}</p>
-          </article>
-        `).join('');
-      }
+      welcomeUser.textContent = 'Signed in as ' + session.user.email;
+      hubContent.hidden = false;
     }
   </script>
 </body>

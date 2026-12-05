@@ -15,8 +15,31 @@
     </nav>
   </header>
 
-  <main id="homework-container">
-    <p>Loading your homework...</p>
+  <main>
+    <section id="homework-container">
+      <p>Loading your homework...</p>
+    </section>
+
+    <section id="response-section">
+      <h2>Your Response</h2>
+      <form id="response-form">
+        <label for="comment-input">Comment or answer</label>
+        <textarea id="comment-input" rows="4" placeholder="Write your response or question..."></textarea>
+
+        <label for="photo-input">Attach a picture (optional)</label>
+        <input type="file" id="photo-input" accept="image/*">
+
+        <button type="submit">Send Response</button>
+      </form>
+      <p id="response-status"></p>
+    </section>
+
+    <section id="submissions-section">
+      <h2>Submitted Responses</h2>
+      <div id="submissions-list">
+        <p>Loading submissions...</p>
+      </div>
+    </section>
   </main>
 
   <script type="module">
@@ -27,7 +50,12 @@
       'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
     );
 
-    const container = document.getElementById('homework-container');
+    const hwContainer = document.getElementById('homework-container');
+    const form = document.getElementById('response-form');
+    const commentInput = document.getElementById('comment-input');
+    const photoInput = document.getElementById('photo-input');
+    const statusEl = document.getElementById('response-status');
+    const submissionsList = document.getElementById('submissions-list');
     const logoutBtn = document.getElementById('logout-btn');
 
     logoutBtn.addEventListener('click', async () => {
@@ -40,24 +68,112 @@
     if (!session) {
       window.location.href = 'index.html';
     } else {
-      const { data: lessons, error } = await supabase
-        .from('lessons')
-        .select('homework')
-        .order('id', { ascending: false });
+      const userId = session.user.id;
 
-      if (error) {
-        container.innerHTML = '<p>Could not load homework: ' + error.message + '</p>';
-      } else if (!lessons || lessons.length === 0) {
-        container.innerHTML = '<p>No homework assigned yet.</p>';
-      } else {
-        container.innerHTML = lessons
-          .filter((row) => row.homework && row.homework.trim() !== '')
-          .map((row) => `
+      async function loadHomework() {
+        const { data: lessons, error } = await supabase
+          .from('lessons')
+          .select('homework')
+          .order('id', { ascending: false });
+
+        if (error) {
+          hwContainer.innerHTML = '<p>Could not load homework: ' + error.message + '</p>';
+          return;
+        }
+
+        const items = (lessons || []).filter(
+          (row) => row.homework && row.homework.trim() !== ''
+        );
+
+        if (items.length === 0) {
+          hwContainer.innerHTML = '<p>No homework assigned yet.</p>';
+        } else {
+          hwContainer.innerHTML = items.map((row) => `
             <article class="homework-card">
               <p>${row.homework}</p>
             </article>
-          `).join('') || '<p>No homework assigned yet.</p>';
+          `).join('');
+        }
       }
+
+      async function loadSubmissions() {
+        const { data, error } = await supabase
+          .from('homework_submissions')
+          .select('comment, image_url, created_at')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          submissionsList.innerHTML = '<p>Could not load responses: ' + error.message + '</p>';
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          submissionsList.innerHTML = '<p>No responses submitted yet.</p>';
+          return;
+        }
+
+        submissionsList.innerHTML = data.map((sub) => `
+          <article class="submission-card">
+            ${sub.comment ? `<p>${sub.comment}</p>` : ''}
+            ${sub.image_url ? `<img src="${sub.image_url}" alt="Student homework attachment" style="max-width: 300px; height: auto;">` : ''}
+          </article>
+        `).join('');
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const comment = commentInput.value.trim();
+        const file = photoInput.files[0];
+
+        if (!comment && !file) {
+          statusEl.textContent = 'Please write a comment or choose a picture.';
+          return;
+        }
+
+        statusEl.textContent = 'Uploading...';
+        let imageUrl = null;
+
+        if (file) {
+          const ext = file.name.split('.').pop();
+          const filePath = `${userId}/${Date.now()}.${ext}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('homework-uploads')
+            .upload(filePath, file);
+
+          if (uploadError) {
+            statusEl.textContent = 'Photo upload failed: ' + uploadError.message;
+            return;
+          }
+
+          const { data: publicUrlData } = supabase.storage
+            .from('homework-uploads')
+            .getPublicUrl(filePath);
+
+          imageUrl = publicUrlData.publicUrl;
+        }
+
+        const { error: insertError } = await supabase
+          .from('homework_submissions')
+          .insert({
+            student_id: userId,
+            comment: comment || null,
+            image_url: imageUrl
+          });
+
+        if (insertError) {
+          statusEl.textContent = 'Could not save response: ' + insertError.message;
+          return;
+        }
+
+        commentInput.value = '';
+        photoInput.value = '';
+        statusEl.textContent = 'Response sent!';
+        await loadSubmissions();
+      });
+
+      await loadHomework();
+      await loadSubmissions();
     }
   </script>
 </body>

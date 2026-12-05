@@ -9,11 +9,56 @@
 <body>
   <header>
     <h1>Student Dashboard</h1>
-    <button id="logout-btn">Log Out</button>
+    <button id="logout-btn" type="button">Log Out</button>
   </header>
 
   <main id="lesson-container">
     <p>Loading your class notes...</p>
   </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const supabase = createClient(
+      'https://missiandra.github.io/tutoring/',
+      'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
+    );
+
+    const container = document.getElementById('lesson-container');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      window.location.href = 'index.html';
+    } else {
+      const { data: lessons, error } = await supabase
+        .from('lessons')
+        .select('class_summary, homework, feedback')
+        .order('id', { ascending: false });
+
+      if (error) {
+        container.innerHTML = '<p>Could not load lessons: ' + error.message + '</p>';
+      } else if (!lessons || lessons.length === 0) {
+        container.innerHTML = '<p>No class notes found yet.</p>';
+      } else {
+        container.innerHTML = lessons.map((item) => `
+          <article class="lesson-card">
+            <h2>Class Summary</h2>
+            <p>${item.class_summary || ''}</p>
+            <h3>Homework</h3>
+            <p>${item.homework || ''}</p>
+            <h3>Teacher Feedback</h3>
+            <p>${item.feedback || ''}</p>
+          </article>
+        `).join('');
+      }
+    }
+  </script>
 </body>
 </html>

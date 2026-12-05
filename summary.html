@@ -9,10 +9,60 @@
 <body>
   <header>
     <h1>Classes Summary</h1>
-    <a href="dashboard.html">Back to Menu</a>
+    <nav>
+      <a href="dashboard.html">Back to Menu</a>
+      <button id="logout-btn" type="button">Log Out</button>
+    </nav>
   </header>
-  <main>
-    <p>This section is coming soon.</p>
+
+  <main id="summary-container">
+    <p>Loading your class summaries...</p>
   </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const supabase = createClient(
+      'https://wwqhwwtubcylkmmdrjun.supabase.co',
+      'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
+    );
+
+    const container = document.getElementById('summary-container');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      window.location.href = 'index.html';
+    } else {
+      const { data: lessons, error } = await supabase
+        .from('lessons')
+        .select('class_summary')
+        .order('id', { ascending: false });
+
+      if (error) {
+        container.innerHTML = '<p>Could not load summaries: ' + error.message + '</p>';
+      } else {
+        const items = (lessons || []).filter(
+          (row) => row.class_summary && row.class_summary.trim() !== ''
+        );
+
+        if (items.length === 0) {
+          container.innerHTML = '<p>No class summaries available yet.</p>';
+        } else {
+          container.innerHTML = items.map((row) => `
+            <article class="summary-card">
+              <p>${row.class_summary}</p>
+            </article>
+          `).join('');
+        }
+      }
+    }
+  </script>
 </body>
 </html>

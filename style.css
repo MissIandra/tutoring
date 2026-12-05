@@ -1,0 +1,14 @@
+/* Starter styles — we will customize placements, colors, and icons later */
+body {
+  font-family: sans-serif;
+  margin: 2rem;
+  background-color: #f9f7f2;
+  color: #222;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  max-width: 300px;
+  gap: 0.5rem;
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To Work On - ESL Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>To Work On</h1>
+    <nav>
+      <a href="dashboard.html">Back to Menu</a>
+      <button id="logout-btn" type="button">Log Out</button>
+    </nav>
+  </header>
+
+  <main id="homework-container">
+    <p>Loading your homework...</p>
+  </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const supabase = createClient(
+      'https://wwqhwwtubcylkmmdrjun.supabase.co',
+      'sb_publishable_-xcvVNmvFLa3SqKYE29P0Q_IIbrMvAk'
+    );
+
+    const container = document.getElementById('homework-container');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      window.location.href = 'index.html';
+    } else {
+      const { data: lessons, error } = await supabase
+        .from('lessons')
+        .select('homework')
+        .order('id', { ascending: false });
+
+      if (error) {
+        container.innerHTML = '<p>Could not load homework: ' + error.message + '</p>';
+      } else if (!lessons || lessons.length === 0) {
+        container.innerHTML = '<p>No homework assigned yet.</p>';
+      } else {
+        container.innerHTML = lessons
+          .filter((row) => row.homework && row.homework.trim() !== '')
+          .map((row) => `
+            <article class="homework-card">
+              <p>${row.homework}</p>
+            </article>
+          `).join('') || '<p>No homework assigned yet.</p>';
+      }
+    }
+  </script>
+</body>
+</html>

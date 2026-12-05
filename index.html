@@ -3,31 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ESL Tutoring Portal</title>
+  <title>Miss Iandra's Classroom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lobster&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header>
-    <h1>Welcome to English Class</h1>
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="dashboard.html">Student Area</a>
-    </nav>
-  </header>
+<body class="login-page">
+  <main class="login-wrapper">
+    <h1 class="classroom-title">Miss Iandra's Classroom</h1>
+    <p class="welcome-note">
+      Hi! If you are here, you are teacher Iandra Oliveira' student. Please, log in to see your personalised information
+    </p>
 
-  <main>
-    <section>
-      <h2>Student Login</h2>
-      <form id="login-form">
-        <label for="email">Email</label>
-        <input type="email" id="email" required>
+    <section class="striped-box" aria-label="Student Login">
+      <form id="login-form" class="login-form">
+        <div class="field-group">
+          <label for="email">Email / Login</label>
+          <input type="email" id="email" autocomplete="username" required>
+        </div>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" required>
+        <div class="field-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" autocomplete="current-password" required>
+        </div>
 
-        <button type="submit">Log In</button>
+        <button type="submit" class="login-btn">Log In</button>
       </form>
-      <p id="login-message"></p>
+      <p id="login-message" class="login-message" role="status"></p>
     </section>
   </main>
 
